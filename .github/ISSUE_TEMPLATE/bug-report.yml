@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a bug or incident
+labels: []
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: A clear description of the issue
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Critical — App down, data loss, security
+        - High — Major feature broken, widespread impact
+        - Medium — Degraded experience, workaround exists
+        - Low — Minor or cosmetic issue
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Source
+      options:
+        - End user
+        - Sentry
+        - Stakeholder
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Who or what is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can this be reproduced?
+    validations:
+      required: false
