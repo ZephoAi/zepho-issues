@@ -1,0 +1,45 @@
+name: WhatsApp Alert — Critical/High Issues
+
+on:
+  issues:
+    types: [opened, labeled]
+
+jobs:
+  notify:
+    if: contains(github.event.issue.labels.*.name, 'critical') || contains(github.event.issue.labels.*.name, 'high')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine severity
+        id: severity
+        run: |
+          if echo '${{ toJson(github.event.issue.labels.*.name) }}' | grep -q 'critical'; then
+            echo "emoji=🔴" >> "$GITHUB_OUTPUT"
+            echo "level=CRITICAL" >> "$GITHUB_OUTPUT"
+          else
+            echo "emoji=🟠" >> "$GITHUB_OUTPUT"
+            echo "level=HIGH" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send WhatsApp messages
+        env:
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          WHATSAPP_RECIPIENTS: ${{ secrets.WHATSAPP_RECIPIENTS }}
+        run: |
+          MESSAGE="${{ steps.severity.outputs.emoji }} *${{ steps.severity.outputs.level }}* issue raised
+
+          *${{ github.event.issue.title }}*
+
+          ${{ github.event.issue.html_url }}"
+
+          IFS=',' read -ra NUMBERS <<< "$WHATSAPP_RECIPIENTS"
+          for NUMBER in "${NUMBERS[@]}"; do
+            NUMBER=$(echo "$NUMBER" | xargs)
+            curl -s -X POST \
+              "https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json" \
+              -u "${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}" \
+              -d "From=whatsapp:${TWILIO_WHATSAPP_FROM}" \
+              -d "To=whatsapp:${NUMBER}" \
+              -d "Body=${MESSAGE}"
+          done
